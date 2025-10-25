@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ToDo List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .todo-container {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+        }
+
+        .todo-header {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #333;
+        }
+
+        .todo-header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .todo-header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .input-container {
+            display: flex;
+            margin-bottom: 25px;
+        }
+
+        .task-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px 0 0 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .task-input:focus {
+            border-color: #2575fc;
+        }
+
+        .add-btn {
+            background-color: #2575fc;
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 0 8px 8px 0;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        .add-btn:hover {
+            background-color: #1a68e8;
+        }
+
+        .tasks-container {
+            margin-bottom: 25px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background-color 0.2s;
+        }
+
+        .task-item:hover {
+            background-color: #f9f9f9;
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            margin-right: 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .task-checkbox.checked {
+            background-color: #2575fc;
+            border-color: #2575fc;
+        }
+
+        .task-checkbox.checked::after {
+            content: "✓";
+            color: white;
+            font-size: 14px;
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 16px;
+            color: #333;
+            transition: all 0.3s;
+        }
+
+        .task-text.completed {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .edit-btn, .delete-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .edit-btn {
+            color: #2575fc;
+        }
+
+        .delete-btn {
+            color: #ff4757;
+        }
+
+        .edit-btn:hover {
+            background-color: rgba(37, 117, 252, 0.1);
+        }
+
+        .delete-btn:hover {
+            background-color: rgba(255, 71, 87, 0.1);
+        }
+
+        .actions-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .clear-all-btn, .clear-completed-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .clear-all-btn {
+            background-color: #ff4757;
+            color: white;
+        }
+
+        .clear-all-btn:hover {
+            background-color: #ff3742;
+        }
+
+        .clear-completed-btn {
+            background-color: #ffa502;
+            color: white;
+        }
+
+        .clear-completed-btn:hover {
+            background-color: #e69500;
+        }
+
+        .clear-completed-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 0;
+            color: #888;
+        }
+
+        .empty-state img {
+            width: 80px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="todo-container">
+        <div class="todo-header">
+            <h1>Мой список задач</h1>
+            <p>Добавляйте, редактируйте и отслеживайте выполнение задач</p>
+        </div>
+        
+        <div class="input-container">
+            <input type="text" class="task-input" placeholder="Введите новую задачу...">
+            <button class="add-btn">Добавить</button>
+        </div>
+        
+        <div class="stats">
+            <span>Всего задач: <span id="total-count">0</span></span>
+            <span>Выполнено: <span id="completed-count">0</span></span>
+        </div>
+        
+        <div class="tasks-container" id="tasks-container">
+            <div class="empty-state">
+                <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14,2 14,8 20,8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10,9 9,9 8,9"></polyline>
+                </svg>
+                <p>Список задач пуст</p>
+            </div>
+        </div>
+        
+        <div class="actions-container">
+            <button class="clear-all-btn">Очистить весь список</button>
+            <button class="clear-completed-btn" disabled>Удалить выполненные</button>
+        </div>
+    </div>
+
+    <script>
+        // Функция для создания ToDoList
+        function createToDoList() {
+            // Элементы DOM
+            const taskInput = document.querySelector('.task-input');
+            const addBtn = document.querySelector('.add-btn');
+            const tasksContainer = document.getElementById('tasks-container');
+            const clearAllBtn = document.querySelector('.clear-all-btn');
+            const clearCompletedBtn = document.querySelector('.clear-completed-btn');
+            const totalCount = document.getElementById('total-count');
+            const completedCount = document.getElementById('completed-count');
+            
+            // Массив для хранения задач
+            let tasks = [];
+            
+            // Инициализация приложения
+            function init() {
+                // Загрузка задач из localStorage
+                const savedTasks = localStorage.getItem('todoTasks');
+                if (savedTasks) {
+                    tasks = JSON.parse(savedTasks);
+                    renderTasks();
+                }
+                
+                // Обработчики событий
+                addBtn.addEventListener('click', addTask);
+                taskInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        addTask();
+                    }
+                });
+                
+                clearAllBtn.addEventListener('click', clearAllTasks);
+                clearCompletedBtn.addEventListener('click', clearCompletedTasks);
+            }
+            
+            // Добавление задачи
+            function addTask() {
+                const taskText = taskInput.value.trim();
+                
+                if (taskText === '') {
+                    alert('Пожалуйста, введите текст задачи');
+                    return;
+                }
+                
+                const newTask = {
+                    id: Date.now(),
+                    text: taskText,
+                    completed: false
+                };
+                
+                tasks.push(newTask);
+                saveTasks();
+                renderTasks();
+                
+                // Очистка поля ввода
+                taskInput.value = '';
+                taskInput.focus();
+            }
+            
+            // Отображение задач
+            function renderTasks() {
+                // Обновление счетчиков
+                updateCounters();
+                
+                // Очистка контейнера
+                tasksContainer.innerHTML = '';
+                
+                if (tasks.length === 0) {
+                    // Показать состояние "пустой список"
+                    tasksContainer.innerHTML = `
+                        <div class="empty-state">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14,2 14,8 20,8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <polyline points="10,9 9,9 8,9"></polyline>
+                            </svg>
+                            <p>Список задач пуст</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Создание элементов для каждой задачи
+                tasks.forEach(task => {
+                    const taskElement = document.createElement('div');
+                    taskElement.className = 'task-item';
+                    taskElement.dataset.id = task.id;
+                    
+                    taskElement.innerHTML = `
+                        <div class="task-checkbox ${task.completed ? 'checked' : ''}"></div>
+                        <div class="task-text ${task.completed ? 'completed' : ''}">${task.text}</div>
+                        <div class="task-actions">
+                            <button class="edit-btn">✏️</button>
+                            <button class="delete-btn">🗑️</button>
+                        </div>
+                    `;
+                    
+                    tasksContainer.appendChild(taskElement);
+                    
+                    // Обработчики событий для элементов задачи
+                    const checkbox = taskElement.querySelector('.task-checkbox');
+                    const editBtn = taskElement.querySelector('.edit-btn');
+                    const deleteBtn = taskElement.querySelector('.delete-btn');
+                    
+                    checkbox.addEventListener('click', () => toggleTaskCompletion(task.id));
+                    editBtn.addEventListener('click', () => editTask(task.id));
+                    deleteBtn.addEventListener('click', () => deleteTask(task.id));
+                });
+            }
+            
+            // Переключение состояния задачи (выполнена/не выполнена)
+            function toggleTaskCompletion(taskId) {
+                const taskIndex = tasks.findIndex(task => task.id === taskId);
+                if (taskIndex !== -1) {
+                    tasks[taskIndex].completed = !tasks[taskIndex].completed;
+                    saveTasks();
+                    renderTasks();
+                }
+            }
+            
+            // Редактирование задачи
+            function editTask(taskId) {
+                const taskIndex = tasks.findIndex(task => task.id === taskId);
+                if (taskIndex === -1) return;
+                
+                const currentText = tasks[taskIndex].text;
+                const newText = prompt('Редактировать задачу:', currentText);
+                
+                if (newText !== null && newText.trim() !== '') {
+                    tasks[taskIndex].text = newText.trim();
+                    saveTasks();
+                    renderTasks();
+                }
+            }
+            
+            // Удаление конкретной задачи
+            function deleteTask(taskId) {
+                if (confirm('Вы уверены, что хотите удалить эту задачу?')) {
+                    tasks = tasks.filter(task => task.id !== taskId);
+                    saveTasks();
+                    renderTasks();
+                }
+            }
+            
+            // Очистка всех задач
+            function clearAllTasks() {
+                if (tasks.length === 0) {
+                    alert('Список задач уже пуст');
+                    return;
+                }
+                
+                if (confirm('Вы уверены, что хотите удалить все задачи?')) {
+                    tasks = [];
+                    saveTasks();
+                    renderTasks();
+                }
+            }
+            
+            // Удаление выполненных задач
+            function clearCompletedTasks() {
+                const completedTasks = tasks.filter(task => task.completed);
+                
+                if (completedTasks.length === 0) {
+                    alert('Нет выполненных задач для удаления');
+                    return;
+                }
+                
+                if (confirm(`Вы уверены, что хотите удалить ${completedTasks.length} выполненных задач?`)) {
+                    tasks = tasks.filter(task => !task.completed);
+                    saveTasks();
+                    renderTasks();
+                }
+            }
+            
+            // Обновление счетчиков
+            function updateCounters() {
+                totalCount.textContent = tasks.length;
+                const completedTasks = tasks.filter(task => task.completed).length;
+                completedCount.textContent = completedTasks;
+                
+                // Активировать/деактивировать кнопку удаления выполненных задач
+                clearCompletedBtn.disabled = completedTasks === 0;
+            }
+            
+            // Сохранение задач в localStorage
+            function saveTasks() {
+                localStorage.setItem('todoTasks', JSON.stringify(tasks));
+            }
+            
+            // Инициализация приложения
+            init();
+        }
+        
+        // Вызов функции при загрузке страницы
+        document.addEventListener('DOMContentLoaded', createToDoList);
+    </script>
+</body>
+</html>
